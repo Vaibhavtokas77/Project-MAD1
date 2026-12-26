@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Manage Influencer Requests</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-light bg-light">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/influncer_dashboard">Engagement & Coordination</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarSupportedContent">
+                <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+                    
+                    <li class="nav-item">
+                        <a class="nav-link active" aria-current="page" href="/profile">View Profile</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" aria-current="page" href="/my_requests">My Requests <span class="badge bg-danger"></a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" aria-current="page" href="/manage_influencer_requests">Manage Requests</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" aria-current="page" href="/logout">Logout</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+
+    <div class="container mt-5">
+        <h1 class="mb-4">Manage Influencer Requests</h1>
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>Ad Name</th>
+                    <th>Sponsor Email</th>
+                    <th>Requested Budget</th>
+                    <th>Proposed Budget</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for req in requests %}
+                    <tr>
+                        <td>{{ req.ad.ad_name }}</td>
+                        <td>{{ req.sponsor_email }}</td>
+                        <td>{{ req.requested_budget }}</td>
+                        <td>{{ req.proposed_budget }}</td>
+                        <td>{{ req.status }}</td>
+                        <td>
+                            {% if req.status == 'pending' %}
+                                <form method="post" action="{{ url_for('manage_influencer_requests') }}">
+                                    <input type="hidden" name="request_id" value="{{ req.id }}">
+                                    <div class="btn-group">
+                                        <button type="submit" name="action" value="accept" class="btn btn-success">Accept</button>
+                                        <button type="submit" name="action" value="reject" class="btn btn-danger">Reject</button>
+                                        <button type="button" class="btn btn-warning" data-toggle="modal" data-target="#proposeModal{{ req.id }}">Negotiate</button>
+                                    </div>
+                                </form>
+                            {% else %}
+                                {{ req.status }}
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <!-- Modal for proposing budget -->
+                    <div class="modal fade" id="proposeModal{{ req.id }}" tabindex="-1" aria-labelledby="proposeModalLabel" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title" id="proposeModalLabel">Negotiate Budget</h5>
+                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                                </div>
+                                <div class="modal-body">
+                                    <form method="post" action="{{ url_for('manage_influencer_requests') }}">
+                                        <input type="hidden" name="request_id" value="{{ req.id }}">
+                                        <div class="form-group">
+                                            <label for="proposed_budget">Proposed Budget:</label>
+                                            <input type="number" class="form-control" id="proposed_budget" name="proposed_budget" required>
+                                        </div>
+                                        <button type="submit" name="action" value="propose" class="btn btn-primary">Submit</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+</body>
+</html>

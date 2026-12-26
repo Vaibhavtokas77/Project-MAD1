@@ -1,0 +1,521 @@
+from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import Column, Integer, Text, DateTime, ForeignKey, Boolean
+from flask_bcrypt import Bcrypt
+from flask_marshmallow import Marshmallow
+from sqlalchemy.orm import relationship
+
+db = SQLAlchemy()
+bcrypt = Bcrypt()
+ma = Marshmallow()
+
+class User(db.Model):
+    __tablename__ = "user"
+
+    email = Column(Text, primary_key=True, nullable=False)
+    name = Column(Text, nullable=False)
+    password = Column(Text, nullable=False)
+    city = Column(Text)
+    role = Column(Text, nullable=False)
+    last_loggedin = Column(DateTime, nullable=False)
+
+    def __init__(self, email, name, password, city, role, last_loggedin):
+        self.email = email
+        self.name = name
+        self.password = bcrypt.generate_password_hash(password).decode("utf-8")
+        self.city = city
+        self.role = role
+        self.last_loggedin = last_loggedin
+
+ma = Marshmallow()
+class UserSchema(ma.Schema):
+    class Meta:
+        fields = ("email", "name", "password", "city", "role", "last_loggedin")
+
+user_schema = UserSchema()
+users_schema = UserSchema(many=True)
+
+class Section(db.Model):
+    __tablename__ = "section"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    name = Column(Text, nullable=False)
+
+    creator_email = Column(Text, ForeignKey("user.email"), nullable=False)
+    creator = relationship("User", backref="sections")
+    books = relationship("Book", back_populates="section", cascade="all, delete-orphan")
+    verified = Column(Boolean, default=False)
+
+    def __init__(self, name, creator_email, verified=False):
+        self.name = name
+        self.creator_email = creator_email
+        self.verified = verified
+
+class Book(db.Model):
+    __tablename__ = "book"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    name = Column(Text, nullable=False)
+    author = Column(Text, nullable=False)
+    summary = Column(Text)
+    number_copies = Column(Integer, nullable=False)
+    section_id = Column(Integer, ForeignKey("section.id"), nullable=False)
+    section = relationship("Section", back_populates="books")
+    
+    def __init__(self, name, summary,author, section_id, number_copies):
+        self.name = name
+        self.summary = summary
+        self.author = author
+        self.section_id = section_id
+        self.number_copies = number_copies
+ma = Marshmallow()
+class SectionSchema(ma.Schema):
+    class Meta:
+        fields = ("id", "name", "verified")
+
+section_schema = SectionSchema()
+sections_schema = SectionSchema(many=True)
+
+class BookSchema(ma.Schema):
+    class Meta:
+        fields = ("id", "name", "author", "summary", "section_id", "number_copies")
+
+book_schema = BookSchema()
+books_schema = BookSchema(many=True)
+
+class Issue(db.Model):
+    __tablename__ = "issue"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    book_id = Column(Integer, ForeignKey("book.id"), nullable=False)
+    user_email = Column(Text, ForeignKey("user.email"), nullable=False)
+    issue_date = Column(DateTime, nullable=False)
+    return_date = Column(DateTime)
+    status = Column(Text, nullable=False)
+    user = relationship("User", backref="issues")
+    book = relationship("Book", backref="issues")
+
+    def __init__(self, book_id, user_email, issue_date, return_date=None):
+        self.book_id = book_id
+        self.user_email = user_email
+        self.issue_date = issue_date
+        self.return_date = return_date
+        self.status = "requested"
+
+ma = Marshmallow()
+
+class IssueSchema(ma.Schema):
+    class Meta:
+        fields = ("id", "book_id", "user_email", "issue_date", "return_date", "status")
+
+issue_schema = IssueSchema()
+issues_schema = IssueSchema(many=True)
+
+
+
+
+
+
+
+
+
+
+
+
+from flask import Flask, request, jsonify
+from config import Config
+from models import *
+from datetime import datetime
+from flask_cors import CORS
+from flask_jwt_extended import JWTManager, create_access_token, get_jwt_identity, jwt_required, unset_jwt_cookies
+app = Flask(__name__)
+app.config.from_object(Config)
+from flask_marshmallow import Marshmallow
+
+jwt = JWTManager(app)
+db.init_app(app)
+ma.init_app(app)
+bcrypt.init_app(app)
+
+with app.app_context():
+    db.create_all()
+
+CORS(app, supports_credentials=True)
+
+@app.route("/")
+def home():
+    return "Hello, World!"
+
+@app.route("/register", methods=["POST"])
+def register():
+    data = request.json
+    email = data["email"]
+    name = data["name"]
+    password = data["password"]
+    city = data["city"]
+    role = data["role"]
+    last_loggedin = datetime.now()
+
+    if not email or not name or not password or not role:
+        return {"error": "All fields are required"}, 400
+    
+    existing_user = User.query.filter_by(email=email).first()
+
+    if existing_user:
+        return {"error": "User already exists"}, 409
+    
+    new_user = User(email=email, name=name, password=password, city=city, role=role, last_loggedin=last_loggedin)
+    
+    try:
+        db.session.add(new_user)
+        db.session.commit()
+        return {"message": "User created successfully"}, 201
+    except Exception as e:
+        db.session.rollback()
+        return {"error": "Failed to create user"}, 500
+
+@app.route("/login", methods=["POST"])
+def login():
+    data = request.json
+    email = data["email"]
+    password = data["password"]
+
+    if not email or not password:
+        return {"error": "All fields are required"}, 400
+    
+    user = User.query.filter_by(email=email).first()
+    
+    if not user or not bcrypt.check_password_hash(user.password, password):
+        return {"error": "Invalid email or password"}, 401
+    
+    user.last_loggedin = datetime.now()
+    db.session.commit()
+
+    access_token = create_access_token(identity={
+        "email": user.email,
+        "role": user.role
+    })
+
+    return jsonify({"access_token": access_token, "message": "Login successful"}), 200
+
+@app.route('/protected', methods=['GET'])
+@jwt_required()
+def protected():
+    current_user = get_jwt_identity()
+    print(current_user)
+    return "You are the lucky one!, " + current_user["email"] + "!", 200
+
+@app.route('/getuserinfo', methods=['GET'])
+@jwt_required()
+def getuserinfo():
+    current_user = get_jwt_identity()
+    user = User.query.filter_by(email=current_user["email"]).first()
+    user_data = user_schema.dump(user)
+    return jsonify(user_data), 200
+    
+@app.route('/logout', methods=['POST'])
+@jwt_required()
+def logout():
+    response = jsonify({'message': 'logout successful'})
+    unset_jwt_cookies(response)
+    return response
+
+@app.route("/section", methods=['POST'])
+@jwt_required()
+def create_section():
+    this_user = get_jwt_identity()
+    if this_user["role"] == "user":
+        return {"error": "Unauthorized"}, 401
+    data = request.json
+    name = data["name"]
+    if not name:
+        return {"error": "Name is required"}, 400
+    existing_section = Section.query.filter_by(name=name).first()
+    if existing_section:
+        return {"error": "Section already exists"}, 409
+    verified = True if (this_user["role"] == "Librarian") else False
+    new_section = Section(name=name, creator_email=this_user["email"], verified=verified)
+    try:
+        db.session.add(new_section)
+        db.session.commit()
+        if verified:
+            return {"message": "Section created successfully. Please wait for verification"}, 201
+        return {"message": "Section created successfully"}, 201
+    except Exception as e:
+        db.session.rollback()
+        return {"error": "Failed to create section"}, 500
+
+@app.route('/sections', methods=['GET'])
+def get_sections():
+    sections = Section.query.all()
+    print(sections)
+    sections_data = sections_schema.dump(sections)
+    return jsonify(sections_data), 200
+@app.route('/section/<int:section_id>', methods=['GET'])
+def get_section(section_id):
+    section = Section.query.filter_by(id=section_id).first()
+    if not section:
+        return {"error": "Section not found"}, 404
+    section_data = section_schema.dump(section)
+    return jsonify(section_data), 200
+@app.route('/section/<int:section_id>', methods=['PUT'])
+@jwt_required()
+def update_section(section_id):
+    this_user = get_jwt_identity()
+    if this_user["role"] == "user":
+        return {"error": "Unauthorized"}, 401
+    data = request.json
+    name = data["name"]
+    if not name:
+        return {"error": "Name is required"}, 400
+    section = Section.query.filter_by(id=section_id).first()
+    if not section:
+        return {"error": "Section not found"}, 404
+    existing_section = Section.query.filter_by(name=name).first()
+    if existing_section and existing_section.id != section_id:
+        return {"error": "Section already exists"}, 409
+    section.name = name
+    try:
+        db.session.commit()
+        return {"message": "Section updated successfully"}, 200
+    except Exception as e:
+        db.session.rollback()
+        return {"error": "Failed to update section"}, 500
+@app.route('/section/<int:section_id>', methods=['DELETE'])   
+@jwt_required() 
+def delete_section(section_id):
+    this_user = get_jwt_identity()
+    if this_user["role"] == "user":
+        return {"error": "Unauthorized"}, 401
+    section = Section.query.filter_by(id=section_id).first()
+    if not section:
+        return {"error": "Section not found"}, 404
+    try:
+        db.session.delete(section)
+        db.session.commit()
+        return {"message": "Section deleted successfully"}, 200
+    except Exception as e:
+        db.session.rollback()
+        return {"error": "Failed to delete section"}, 500
+
+@app.route('/book', methods=['POST'])
+@jwt_required()
+def create_book():
+    this_user = get_jwt_identity()
+    if this_user["role"] == "user":
+        return {"error": "Unauthorized"}, 401
+    data = request.json
+    name = data["name"]
+    author = data["author"]
+    summary = data["summary"]
+    number_copies = int(data["number_copies"])
+    section_name = data["section"]
+    if not name or not author or not summary or not number_copies:
+        return {"error": "Required fields are missing"}, 400
+    if number_copies <= 0:
+        return {"error": "Number of copies must be greater than 0"}, 400
+    section = Section.query.filter_by(name = section_name).first()
+    print(section_name, section)
+    if not section:
+        return {"error": "Section not found"}, 404
+    new_book = Book(name=name, summary=summary, author=author, section_id = section.id, number_copies = number_copies)
+    try:
+        db.session.add(new_book)
+        db.session.commit()
+        return {"message": "Book created successfully"}, 201
+    except Exception as e:
+        db.session.rollback()
+        print(str(e))
+        return {"error": "Failed to create book"}, 500
+@app.route('/books', methods=['GET'])
+def get_books():
+    books = Book.query.all()
+    books_data = []
+    for book in books:
+        books_data.append(book_schema.dump(book))
+        section_name = book.section.name
+        books_data[-1]["section_name"] = section_name
+    print(books_data)
+    return jsonify(books_data), 200
+
+@app.route('/book/<int:book_id>', methods=['GET'])
+def get_book(book_id):
+    book = Book.query.filter_by(id=book_id).first()
+    if not book:
+        return {"error": "Book not found"}, 404
+    book_data = book_schema.dump(book)
+    section_name = book.section.name
+    return jsonify({'book':book_data, 'section_name':section_name}), 200
+
+@app.route('/book/<int:book_id>', methods=['PUT'])
+@jwt_required()
+def update_book(book_id):
+    this_user = get_jwt_identity()
+    if this_user["role"] == "user":
+        return {"error": "Unauthorized"}, 401
+    data = request.json
+    name = data["name"]
+    author = data["author"]
+    summary = data["summary"]
+    number_copies = int(data["number_copies"])
+    section = data["section"]
+    if not name or not author or not summary or not number_copies:
+        return {"error": "Required fields are missing"}, 400
+    if number_copies <= 0:
+        return {"error": "Number of copies must be greater than 0"}, 400
+    book = Book.query.filter_by(id=book_id).first()
+    if not book:
+        return {"error": "Book not found"}, 404
+    book.name = name
+    book.author = author
+    book.summary = summary
+    book.number_copies = number_copies
+    book.section = section
+    try:
+        db.session.commit()
+        return {"message": "Book updated successfully"}, 200
+    except Exception as e:
+        db.session.rollback()
+        return {"error": "Failed to update book"}, 500
+    
+@app.route('/book/<int:book_id>', methods=['DELETE'])
+@jwt_required()
+def delete_book(book_id):
+    this_user = get_jwt_identity()
+    if this_user["role"] == "user":
+        return {"error": "Unauthorized"}, 401
+    book = Book.query.filter_by(id=book_id).first()
+    if not book:
+        return {"error": "Book not found"}, 404
+    try:
+        db.session.delete(book)
+        db.session.commit()
+        return {"message": "Book deleted successfully"}, 200
+    except Exception as e:
+        db.session.rollback()
+        return {"error": "Failed to delete book"}, 500
+
+@app.route("/getallbookinfo", methods=['GET'])
+def getallbookinfo():
+    sections = Section.query.all()
+    data = []
+    for section in sections:
+        print(section.name, section.books)
+        data.append({
+            'id': section.id,
+            'name': section.name,
+            'books': books_schema.dump(section.books)
+        })
+    return jsonify(data), 200
+
+@app.route("/requestbook/<int:book_id>", methods=['POST'])
+@jwt_required()
+def requestbook(book_id):
+    this_user = get_jwt_identity()
+    book = Book.query.filter_by(id=book_id).first()
+    if not book:
+        return {"error": "Book not found"}, 404
+    if book.number_copies == 0:
+        return {"error": "Book not available"}, 400
+    user_issues = Issue.query.filter_by(user_email = this_user["email"]).all()
+    if len(user_issues) >= 5:
+        return {"error": "Request limit exceeded"}, 400 
+    new_issue = Issue(book_id = book_id, user_email = this_user["email"], issue_date = datetime.now())
+    try:
+        db.session.add(new_issue)
+        db.session.commit()
+        return {"message": "Book requested successfully"}, 200
+    except Exception as e:
+        db.session.rollback()
+        return {"error": "Failed to request book"}, 500
+#ALL ISSUES FOR LIBRARIAN
+@app.route("/getallissues", methods=['GET'])
+@jwt_required()
+def getallissues():
+    this_user = get_jwt_identity()
+    if this_user["role"] == "user":
+        return {"error": "Unauthorized"}, 401
+    user_issues = Issue.query.all()
+    data = []
+    for issue in user_issues:
+        data.append({
+            'id': issue.id,
+            'user_name': issue.user.name,
+            'book_name': issue.book.name,
+            'issue_date': issue.issue_date,
+            'return_date': issue.return_date,
+            'status': issue.status
+        })
+    return jsonify(data), 200
+#ALL ISSUES FOR USER
+@app.route("/getmyissues", methods=['GET'])
+@jwt_required()
+def getmyissues():
+    this_user = get_jwt_identity()
+    user_issues = Issue.query.filter_by(user_email = this_user["email"]).all()
+    data = []
+    for issue in user_issues:
+        data.append({
+            'id': issue.id,
+            'book_name': issue.book.name,
+            'issue_date': issue.issue_date,
+            'return_date': issue.return_date,
+            'status': issue.status
+        })
+    return jsonify(data), 200
+
+#ISSUING/REJECT BOOK BY LIBRARIAN
+@app.route("/issuebook/<int:issue_id>", methods=['POST'])
+@jwt_required()
+def issuebook(issue_id):
+    this_user = get_jwt_identity()
+    if this_user["role"] == "user":
+        return {"error": "Unauthorized"}, 401
+    issue = Issue.query.filter_by(id=issue_id).first()
+    if not issue:
+        return {"error": "Issue not found"}, 404
+    issue.status = "issued"
+    try:
+        db.session.commit()
+        return {"message": "Book issued successfully"}, 200
+    except Exception as e:
+        db.session.rollback()
+        return {"error": "Failed to return book"}, 500
+
+#USER RETURN BOOK
+@app.route("/rejectbook/<int:issue_id>", methods=['PUT'])
+@jwt_required()
+def rejectbook(issue_id):
+    this_user = get_jwt_identity()
+    if this_user["role"] == "user":
+        return {"error": "Unauthorized"}, 401
+    issue = Issue.query.filter_by(id=issue_id).first()
+    if not issue:
+        return {"error": "Issue not found"}, 404
+    issue.status = "rejected"
+    try:
+        db.session.commit()
+        return {"message": "Book rejected"}, 200
+    except Exception as e:
+        db.session.rollback()
+        return {"error": "Failed to return book"}, 500
+    
+@app.route("/returnbook/<int:issue_id>", methods=['PUT'])
+@jwt_required()
+def returnbook(issue_id):
+    this_user = get_jwt_identity()
+    issue = Issue.query.filter_by(id=issue_id).first()
+    if this_user["email"] != issue.user_email:
+        return {"error": "Unauthorized"}, 401
+    if not issue:
+        return {"error": "Issue not found"}, 404
+    issue.status = "returned"
+    issue.return_date = datetime.now()
+    try:
+        db.session.commit()
+        return {"message": "Book returned successfully"}, 200
+    except Exception as e:
+        db.session.rollback()
+        return {"error": "Failed to return book"}, 500
+
+if __name__ == "__main__":
+    app.run(debug=True)

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Send Request</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <link href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg bg-body-tertiary">
+        <div class="container-fluid">
+          <a class="navbar-brand" href="/sponsor_dashboard">Engagement & Coordination</a>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+          </button>
+          <div class="collapse navbar-collapse" id="navbarSupportedContent">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+              <li class="nav-item">
+                <a class="nav-link active" aria-current="page" href="/campaigns">Add Campaign</a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link active" aria-current="page" href="/view_campaigns">View Your Campaigns</a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link active" aria-current="page" href="/ads">Add Ad</a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link active" aria-current="page" href="/view_ads">View Ads</a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link active" aria-current="page" href="/manage_requests">Manage Requests</a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link active" aria-current="page" href="/profile">Profile</a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link active" aria-current="page" href="/manage_sponsor_responses">Manage Sponsor Responses</a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link active" aria-current="page" href="/logout">Logout</a>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+    
+    <div class="container mt-5">
+        <h1 class="mb-4">Send Request for {{ ad.ad_name }}</h1>
+        <form method="get" action="{{ url_for('send_request_page', ad_id=ad.id) }}">
+            <div class="form-group">
+                <label for="niche">Filter by Niche:</label>
+                <select class="form-control" id="niche" name="niche" onchange="this.form.submit()">
+                    <option value="">All Niches</option>
+                    {% for niche in niches %}
+                        <option value="{{ niche[0] }}" {% if niche[0] == selected_niche %}selected{% endif %}>{{ niche[0] }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </form>
+
+        {% if influencers %}
+            <h2 class="mb-4">Select an Influencer</h2>
+            <ul class="list-group">
+                {% for influencer in influencers %}
+                    <li class="list-group-item">
+                        {{ influencer.influncer_name }} - {{ influencer.platform_famous_name }}
+                        <form method="post" action="{{ url_for('send_request', ad_id=ad.id, influencer_email=influencer.email) }}" class="d-inline">
+                            <button type="submit" class="btn btn-primary btn-sm">Send Request</button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>No influencers found for the selected niche.</p>
+        {% endif %}
+    </div>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+</body>
+</html>

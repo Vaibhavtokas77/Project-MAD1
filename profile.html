@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Update Profile</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+        }
+
+        h2 {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        form {
+            width: 400px;
+            margin: 20px auto;
+            padding: 20px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            background-color: #f9f9f9;
+        }
+
+        label, input, select {
+            display: block;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        input[type="submit"], button {
+            width: auto;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg bg-body-tertiary">
+        <div class="container-fluid">
+          <a class="navbar-brand" href="/influncer_dashboard" >Engagement & Coordination</a>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+          </button>
+          <div class="collapse navbar-collapse" id="navbarSupportedContent">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+              <li class="nav-item">
+                <a class="nav-link active" aria-current="page" href="/logout">Logout</a>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+    <h2>Update Profile</h2>
+    <form method="POST">
+        {% if current_user.role == 'Sponsor' %}
+        <label for="company_name">Company Name:</label>
+        <input type="text" name="company_name" value="{{ profile_details.company_name }}" required>
+
+        <label for="city">City:</label>
+        <input type="text" name="city" value="{{ profile_details.city }}" required>
+
+        <label for="industry">Industry:</label>
+        <select name="industry" required>
+            <option value="Education" {% if profile_details.industry == 'Education' %}selected{% endif %}>Education</option>
+            <option value="Healthcare" {% if profile_details.industry == 'Healthcare' %}selected{% endif %}>Healthcare</option>
+            <option value="Retail" {% if profile_details.industry == 'Retail' %}selected{% endif %}>Retail</option>
+            <option value="Travel" {% if profile_details.industry == 'Travel' %}selected{% endif %}>Travel</option>
+            <option value="Other" {% if profile_details.industry == 'Other' %}selected{% endif %}>Other</option>
+        </select>
+
+        <label for="type_firm">Type of Firm:</label>
+        <select name="type_firm" required>
+            <option value="Private Limited" {% if profile_details.type_firm == 'Private Limited' %}selected{% endif %}>Private Limited</option>
+            <option value="Public Limited" {% if profile_details.type_firm == 'Public Limited' %}selected{% endif %}>Public Limited</option>
+            <option value="NGO" {% if profile_details.type_firm == 'NGO' %}selected{% endif %}>NGO</option>
+            <option value="Trust" {% if profile_details.type_firm == 'Trust' %}selected{% endif %}>Trust</option>
+            <option value="Other" {% if profile_details.type_firm == 'Other' %}selected{% endif %}>Other</option>
+        </select>
+
+        <label for="valuation_firm">Valuation of Firm:</label>
+        <select name="valuation_firm" required>
+            <option value="10,000 - 1,00,000" {% if profile_details.valuation_firm == '10,000 - 1,00,000' %}selected{% endif %}>10,000 - 1,00,000</option>
+            <option value="1,00,000 - 10,00,000" {% if profile_details.valuation_firm == '1,00,000 - 10,00,000' %}selected{% endif %}>1,00,000 - 10,00,000</option>
+            <option value="10,00,000 - 1,00,00,000" {% if profile_details.valuation_firm == '10,00,000 - 1,00,00,000' %}selected{% endif %}>10,00,000 - 1,00,00,000</option>
+            <option value="1,00,00,000 above" {% if profile_details.valuation_firm == '1,00,00,000 above' %}selected{% endif %}>1,00,00,000 above</option>
+        </select>
+
+        <label for="total_budget_campaigns">Total Budget for Campaigns:</label>
+        <input type="number" name="total_budget_campaigns" value="{{ profile_details.total_budget_campaigns }}" required>
+
+        {% elif current_user.role == 'Influncer' %}
+        <label for="influncer_name">Influencer Name:</label>
+        <input type="text" name="influncer_name" value="{{ profile_details.influncer_name }}" required>
+
+        <label for="city">City:</label>
+        <input type="text" name="city" value="{{ profile_details.city }}" required>
+
+        <label for="platform_famous_name">Platform Famous Name:</label>
+        <select name="platform_famous_name" required>
+            <option value="Youtube" {% if profile_details.platform_famous_name == 'Youtube' %}selected{% endif %}>Youtube</option>
+            <option value="Facebook" {% if profile_details.platform_famous_name == 'Facebook' %}selected{% endif %}>Facebook</option>
+            <option value="Twitter" {% if profile_details.platform_famous_name == 'Twitter' %}selected{% endif %}>Twitter</option>
+            <option value="Instagram" {% if profile_details.platform_famous_name == 'Instagram' %}selected{% endif %}>Instagram</option>
+            <option value="Linkedin" {% if profile_details.platform_famous_name == 'Linkedin' %}selected{% endif %}>Linkedin</option>
+            <option value="Other" {% if profile_details.platform_famous_name == 'Other' %}selected{% endif %}>Other</option>
+        </select>
+
+        <label for="number_followers">Number of Followers:</label>
+        <input type="number" name="number_followers" value="{{ profile_details.number_followers }}" required>
+
+        <label for="niche">Niche:</label>
+        <select name="niche" required>
+            <option value="Music" {% if profile_details.niche == 'Music' %}selected{% endif %}>Music</option>
+            <option value="Food" {% if profile_details.niche == 'Food' %}selected{% endif %}>Food</option>
+            <option value="Travel" {% if profile_details.niche == 'Travel' %}selected{% endif %}>Travel</option>
+            <option value="Sports" {% if profile_details.niche == 'Sports' %}selected{% endif %}>Sports</option>
+            <option value="Fashion" {% if profile_details.niche == 'Fashion' %}selected{% endif %}>Fashion</option>
+            <option value="Other" {% if profile_details.niche == 'Other' %}selected{% endif %}>Other</option>
+        </select>
+
+        <label for="min_fee">Minimum Fee per Campaign/Ad:</label>
+        <input type="number" name="min_fee" value="{{ profile_details.min_fee }}" required>
+        
+        {% endif %}
+        <button type="submit" class="btn btn-primary">Update Profile</button>
+    </form>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+</body>
+</html>

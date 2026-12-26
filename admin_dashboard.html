@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <style>
+        body {
+            padding: 20px;
+        }
+        h1, h2 {
+            margin-top: 20px;
+        }
+        table {
+            width: 100%;
+            margin-top: 10px;
+        }
+        table, th, td {
+            border: 1px solid #ddd;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f8f9fa;
+        }
+        .table-container {
+            margin-top: 20px;
+        }
+        .btn-flag {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+        }
+        .btn-flag:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg bg-body-tertiary mb-4">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/admin_dashboard">Engagement & Coordination</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarSupportedContent">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link" aria-current="page" href="/admin_overview">Overview</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/logout">Logout</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>Admin Dashboard</h1>
+
+        <div class="table-container">
+            <h2>Sponsors</h2>
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Email</th>
+                            <th>Company Name</th>
+                            <th>City</th>
+                            <th>Industry</th>
+                            <th>Type Firm</th>
+                            <th>Valuation</th>
+                            <th>Budget</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sponsor in sponsors %}
+                        <tr>
+                            <td>{{ sponsor.email }}</td>
+                            <td>{{ sponsor.company_name }}</td>
+                            <td>{{ sponsor.city }}</td>
+                            <td>{{ sponsor.industry }}</td>
+                            <td>{{ sponsor.type_firm }}</td>
+                            <td>{{ sponsor.valution_firm }}</td>
+                            <td>{{ sponsor.total_budget_campaigns }}</td>
+                            <td>
+                                <form method="POST" action="{{ url_for('admin_dashboard') }}">
+                                    <input type="hidden" name="flag_type" value="sponsor">
+                                    <input type="hidden" name="item_id" value="{{ sponsor.email }}">
+                                    <button type="submit" class="btn-flag">{{ "Unflag" if sponsor.flagged else "Flag" }}</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <h2>Influencers</h2>
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Email</th>
+                            <th>Name</th>
+                            <th>City</th>
+                            <th>Platform Name</th>
+                            <th>Followers</th>
+                            <th>Niche</th>
+                            <th>Min Fee</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for influencer in influencers %}
+                        <tr>
+                            <td>{{ influencer.email }}</td>
+                            <td>{{ influencer.influncer_name }}</td>
+                            <td>{{ influencer.city }}</td>
+                            <td>{{ influencer.platform_famous_name }}</td>
+                            <td>{{ influencer.number_followers }}</td>
+                            <td>{{ influencer.niche }}</td>
+                            <td>{{ influencer.min_fee }}</td>
+                            <td>
+                                <form method="POST" action="{{ url_for('admin_dashboard') }}">
+                                    <input type="hidden" name="flag_type" value="influencer">
+                                    <input type="hidden" name="item_id" value="{{ influencer.email }}">
+                                    <button type="submit" class="btn-flag">{{ "Unflag" if influencer.flagged else "Flag" }}</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <h2>Campaigns</h2>
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Description</th>
+                            <th>Budget</th>
+                            <th>Start Date</th>
+                            <th>End Date</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for campaign in campaigns %}
+                        <tr>
+                            <td>{{ campaign.id }}</td>
+                            <td>{{ campaign.campaign_name }}</td>
+                            <td>{{ campaign.description }}</td>
+                            <td>{{ campaign.budget }}</td>
+                            <td>{{ campaign.start_date }}</td>
+                            <td>{{ campaign.end_date }}</td>
+                            <td>{{ campaign.status }}</td>
+                            <td>
+                                <form method="POST" action="{{ url_for('admin_dashboard') }}">
+                                    <input type="hidden" name="flag_type" value="campaign">
+                                    <input type="hidden" name="item_id" value="{{ campaign.id }}">
+                                    <button type="submit" class="btn-flag">{{ "Unflag" if campaign.flagged else "Flag" }}</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <h2>Ads</h2>
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Campaign Name</th>
+                            <th>Ad Name</th>
+                            <th>Description</th>
+                            <th>Budget</th>
+                            <th>Start Date</th>
+                            <th>End Date</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ad in ads %}
+                        <tr>
+                            <td>{{ ad.id }}</td>
+                            <td>{{ ad.campaign_name }}</td>
+                            <td>{{ ad.ad_name }}</td>
+                            <td>{{ ad.description }}</td>
+                            <td>{{ ad.budget }}</td>
+                            <td>{{ ad.start_date }}</td>
+                            <td>{{ ad.end_date }}</td>
+                            <td>{{ ad.status }}</td>
+                            <td>
+                                <form method="POST" action="{{ url_for('admin_dashboard') }}">
+                                    <input type="hidden" name="flag_type" value="ad">
+                                    <input type="hidden" name="item_id" value="{{ ad.id }}">
+                                    <button type="submit" class="btn-flag">{{ "Unflag" if ad.flagged else "Flag" }}</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-ENjdO4Dr2bkBIFxQpeo1gEDT2K5e5LvbtoC5c6wC5pQt2oFb1DRK/UYOQWVmm8/8" crossorigin="anonymous"></script>
+</body>
+</html>
